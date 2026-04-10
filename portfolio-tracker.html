@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Folio — Portfolio Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #1a1d24;
+    --border: #22262f;
+    --accent: #00e5a0;
+    --accent2: #ff6b6b;
+    --accent3: #f7c948;
+    --text: #e8eaf0;
+    --muted: #5a6070;
+    --up: #00e5a0;
+    --down: #ff6b6b;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Syne',sans-serif; min-height:100vh; overflow-x:hidden; }
+
+  /* Grid noise bg */
+  body::before {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image: repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,0.015) 40px),
+                      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,0.015) 40px);
+  }
+
+  .app { position:relative; z-index:1; max-width:1100px; margin:0 auto; padding:32px 24px; }
+
+  /* Header */
+  header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:40px; }
+  .logo { font-size:28px; font-weight:800; letter-spacing:-1px; }
+  .logo span { color:var(--accent); }
+  .header-date { font-family:'DM Mono',monospace; font-size:12px; color:var(--muted); margin-top:4px; }
+  .live-badge { display:flex; align-items:center; gap:8px; font-family:'DM Mono',monospace; font-size:12px; color:var(--accent); border:1px solid rgba(0,229,160,0.3); padding:6px 14px; border-radius:20px; }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--accent); animation:pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+  /* Summary Cards */
+  .summary { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:32px; }
+  .card {
+    background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px 22px;
+    transition: transform 0.2s, border-color 0.2s;
+    animation: fadeUp 0.4s ease both;
+  }
+  .card:hover { transform:translateY(-3px); border-color:rgba(0,229,160,0.25); }
+  .card:nth-child(1){animation-delay:0.05s} .card:nth-child(2){animation-delay:0.1s}
+  .card:nth-child(3){animation-delay:0.15s} .card:nth-child(4){animation-delay:0.2s}
+  @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+  .card-label { font-size:11px; font-family:'DM Mono',monospace; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+  .card-value { font-size:24px; font-weight:700; letter-spacing:-0.5px; }
+  .card-sub { font-family:'DM Mono',monospace; font-size:12px; margin-top:4px; }
+  .up { color:var(--up); } .down { color:var(--down); }
+
+  /* Chart area */
+  .chart-section { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:24px; margin-bottom:32px; animation:fadeUp 0.4s 0.25s ease both; }
+  .chart-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+  .chart-title { font-size:16px; font-weight:700; }
+  .chart-tabs { display:flex; gap:6px; }
+  .tab { background:none; border:1px solid var(--border); color:var(--muted); font-family:'DM Mono',monospace; font-size:11px; padding:5px 12px; border-radius:6px; cursor:pointer; transition:all 0.2s; }
+  .tab.active,.tab:hover { background:rgba(0,229,160,0.1); border-color:var(--accent); color:var(--accent); }
+  svg.chart { width:100%; height:180px; display:block; }
+
+  /* Holdings table */
+  .holdings { background:var(--surface); border:1px solid var(--border); border-radius:14px; overflow:hidden; animation:fadeUp 0.4s 0.3s ease both; }
+  .holdings-header { display:flex; justify-content:space-between; align-items:center; padding:20px 24px; border-bottom:1px solid var(--border); }
+  .holdings-title { font-size:16px; font-weight:700; }
+  .add-btn { background:var(--accent); color:#000; font-family:'Syne',sans-serif; font-weight:700; font-size:13px; border:none; padding:8px 18px; border-radius:8px; cursor:pointer; transition:transform 0.15s,opacity 0.15s; }
+  .add-btn:hover { transform:scale(1.04); opacity:0.9; }
+
+  table { width:100%; border-collapse:collapse; }
+  th { font-family:'DM Mono',monospace; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; padding:12px 24px; text-align:left; border-bottom:1px solid var(--border); }
+  td { padding:14px 24px; font-size:14px; border-bottom:1px solid rgba(34,38,47,0.5); }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(255,255,255,0.02); }
+  .stock-name { font-weight:700; font-size:15px; }
+  .stock-sector { font-family:'DM Mono',monospace; font-size:11px; color:var(--muted); margin-top:2px; }
+  .price { font-family:'DM Mono',monospace; font-weight:500; }
+  .change-badge { display:inline-block; padding:3px 10px; border-radius:20px; font-family:'DM Mono',monospace; font-size:12px; font-weight:500; }
+  .badge-up { background:rgba(0,229,160,0.12); color:var(--up); }
+  .badge-down { background:rgba(255,107,107,0.12); color:var(--down); }
+  .allocation-bar { width:80px; height:5px; background:var(--border); border-radius:3px; margin-top:4px; }
+  .allocation-fill { height:100%; border-radius:3px; background:var(--accent); }
+
+  /* Add stock modal */
+  .modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); z-index:100; align-items:center; justify-content:center; }
+  .modal-bg.open { display:flex; }
+  .modal { background:var(--surface2); border:1px solid var(--border); border-radius:18px; padding:32px; width:420px; animation:scaleIn 0.2s ease; }
+  @keyframes scaleIn { from{transform:scale(0.92);opacity:0} to{transform:scale(1);opacity:1} }
+  .modal h3 { font-size:20px; font-weight:800; margin-bottom:24px; }
+  .field { margin-bottom:16px; }
+  .field label { display:block; font-family:'DM Mono',monospace; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
+  .field input { width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); font-family:'Syne',sans-serif; font-size:14px; padding:10px 14px; border-radius:8px; outline:none; transition:border-color 0.2s; }
+  .field input:focus { border-color:var(--accent); }
+  .modal-btns { display:flex; gap:10px; margin-top:24px; }
+  .btn-cancel { flex:1; background:none; border:1px solid var(--border); color:var(--muted); font-family:'Syne',sans-serif; font-size:14px; padding:10px; border-radius:8px; cursor:pointer; }
+  .btn-add { flex:2; background:var(--accent); color:#000; border:none; font-family:'Syne',sans-serif; font-weight:700; font-size:14px; padding:10px; border-radius:8px; cursor:pointer; }
+
+  @media(max-width:700px){
+    .summary{grid-template-columns:1fr 1fr;}
+    th:nth-child(4),td:nth-child(4),th:nth-child(5),td:nth-child(5){display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <div class="logo">fo<span>.</span>lio</div>
+      <div class="header-date" id="dateStr"></div>
+    </div>
+    <div class="live-badge"><div class="dot"></div> LIVE</div>
+  </header>
+
+  <div class="summary">
+    <div class="card">
+      <div class="card-label">Total Value</div>
+      <div class="card-value" id="totalVal">₹0</div>
+      <div class="card-sub up" id="totalGain">+₹0 (0%)</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Day's P&L</div>
+      <div class="card-value up" id="dayPL">₹0</div>
+      <div class="card-sub" style="color:var(--muted)">Today</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Holdings</div>
+      <div class="card-value" id="holdingCount">0</div>
+      <div class="card-sub" style="color:var(--muted)">Stocks</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Best Pick</div>
+      <div class="card-value up" id="bestPick">—</div>
+      <div class="card-sub up" id="bestReturn">—</div>
+    </div>
+  </div>
+
+  <div class="chart-section">
+    <div class="chart-header">
+      <div class="chart-title">Portfolio Performance</div>
+      <div class="chart-tabs">
+        <button class="tab active" onclick="setTab(this,'1W')">1W</button>
+        <button class="tab" onclick="setTab(this,'1M')">1M</button>
+        <button class="tab" onclick="setTab(this,'3M')">3M</button>
+        <button class="tab" onclick="setTab(this,'1Y')">1Y</button>
+      </div>
+    </div>
+    <svg class="chart" id="chartSvg" viewBox="0 0 900 180" preserveAspectRatio="none"></svg>
+  </div>
+
+  <div class="holdings">
+    <div class="holdings-header">
+      <div class="holdings-title">Holdings</div>
+      <button class="add-btn" onclick="openModal()">+ Add Stock</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Stock</th>
+          <th>Price</th>
+          <th>Change</th>
+          <th>Qty</th>
+          <th>Value</th>
+          <th>Allocation</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3>Add Stock</h3>
+    <div class="field"><label>Symbol</label><input id="inp-symbol" placeholder="e.g. INFY"/></div>
+    <div class="field"><label>Company Name</label><input id="inp-name" placeholder="e.g. Infosys Ltd"/></div>
+    <div class="field"><label>Sector</label><input id="inp-sector" placeholder="e.g. IT"/></div>
+    <div class="field"><label>Current Price (₹)</label><input id="inp-price" type="number" placeholder="1400"/></div>
+    <div class="field"><label>Quantity</label><input id="inp-qty" type="number" placeholder="10"/></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-add" onclick="addStock()">Add to Portfolio</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Initial holdings data
+let holdings = [
+  { symbol:'RELIANCE', name:'Reliance Industries', sector:'Energy', price:2941, change:1.2, qty:5 },
+  { symbol:'TCS', name:'Tata Consultancy Services', sector:'IT', price:3820, change:-0.45, qty:3 },
+  { symbol:'HDFCBANK', name:'HDFC Bank Ltd', sector:'Banking', price:1672, change:0.87, qty:10 },
+  { symbol:'INFY', name:'Infosys Ltd', sector:'IT', price:1415, change:2.1, qty:8 },
+  { symbol:'WIPRO', name:'Wipro Ltd', sector:'IT', price:487, change:-1.3, qty:20 },
+];
+
+const fmt = n => '₹' + n.toLocaleString('en-IN', {maximumFractionDigits:2});
+const fmtPct = n => (n>=0?'+':'')+n.toFixed(2)+'%';
+
+function computeTotals(){
+  const total = holdings.reduce((s,h)=>s+h.price*h.qty,0);
+  const cost = holdings.reduce((s,h)=>s+h.price*h.qty/(1+h.change/100),0);
+  const gain = total-cost;
+  const gainPct = (gain/cost)*100;
+  const dayPL = holdings.reduce((s,h)=>s+(h.price*h.change/100)*h.qty,0);
+  const best = [...holdings].sort((a,b)=>b.change-a.change)[0];
+  document.getElementById('totalVal').textContent = fmt(total);
+  document.getElementById('totalGain').textContent = (gain>=0?'+':'')+fmt(gain)+' ('+fmtPct(gainPct)+')';
+  document.getElementById('totalGain').className = 'card-sub '+(gain>=0?'up':'down');
+  document.getElementById('dayPL').textContent = (dayPL>=0?'+':'')+fmt(dayPL);
+  document.getElementById('dayPL').className = 'card-value '+(dayPL>=0?'up':'down');
+  document.getElementById('holdingCount').textContent = holdings.length;
+  if(best){ document.getElementById('bestPick').textContent=best.symbol; document.getElementById('bestReturn').textContent=fmtPct(best.change)+' today'; }
+  return {total};
+}
+
+function renderTable(){
+  const {total} = computeTotals();
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  holdings.forEach(h=>{
+    const val = h.price*h.qty;
+    const alloc = (val/total)*100;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div class="stock-name">${h.symbol}</div><div class="stock-sector">${h.name} · ${h.sector}</div></td>
+      <td class="price">${fmt(h.price)}</td>
+      <td><span class="change-badge ${h.change>=0?'badge-up':'badge-down'}">${fmtPct(h.change)}</span></td>
+      <td class="price">${h.qty}</td>
+      <td class="price">${fmt(val)}</td>
+      <td><div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)">${alloc.toFixed(1)}%</div>
+          <div class="allocation-bar"><div class="allocation-fill" style="width:${alloc}%"></div></div></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function drawChart(){
+  const svg = document.getElementById('chartSvg');
+  const pts = Array.from({length:30},(_,i)=>{
+    const base = 320000 + i*4000;
+    const noise = (Math.sin(i*0.7)*8000)+(Math.random()*4000-2000);
+    return base+noise;
+  });
+  const min=Math.min(...pts), max=Math.max(...pts), range=max-min;
+  const W=900, H=180, pad=10;
+  const xs = pts.map((_,i)=>pad+i*(W-pad*2)/(pts.length-1));
+  const ys = pts.map(v=>H-pad-(v-min)/(range||1)*(H-pad*2));
+  const path = xs.map((x,i)=>`${i===0?'M':'L'}${x},${ys[i]}`).join(' ');
+  const area = `${path} L${xs[xs.length-1]},${H} L${xs[0]},${H} Z`;
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#00e5a0" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="#00e5a0" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="${area}" fill="url(#cg)"/>
+    <path d="${path}" fill="none" stroke="#00e5a0" stroke-width="2" stroke-linejoin="round"/>
+    ${xs.map((x,i)=>`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>`).join('')}
+  `;
+}
+
+function setTab(el, range){ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); el.classList.add('active'); drawChart(); }
+function openModal(){ document.getElementById('modal').classList.add('open'); }
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+
+function addStock(){
+  const sym = document.getElementById('inp-symbol').value.toUpperCase();
+  const name = document.getElementById('inp-name').value;
+  const sector = document.getElementById('inp-sector').value;
+  const price = parseFloat(document.getElementById('inp-price').value);
+  const qty = parseInt(document.getElementById('inp-qty').value);
+  if(!sym||!name||!price||!qty) return;
+  const change = (Math.random()*6-3).toFixed(2)*1;
+  holdings.push({symbol:sym,name,sector,price,change,qty});
+  renderTable(); drawChart(); closeModal();
+  ['inp-symbol','inp-name','inp-sector','inp-price','inp-qty'].forEach(id=>document.getElementById(id).value='');
+}
+
+document.getElementById('modal').addEventListener('click',e=>{ if(e.target===document.getElementById('modal')) closeModal(); });
+document.getElementById('dateStr').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+// Simulate live price updates
+setInterval(()=>{
+  holdings = holdings.map(h=>({...h, price: +(h.price*(1+(Math.random()*0.002-0.001))).toFixed(2)}));
+  renderTable();
+},3000);
+
+renderTable(); drawChart();
+</script>
+</body>
+</html>
